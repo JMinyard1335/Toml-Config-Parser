@@ -1,6 +1,8 @@
 import sys
 import tomllib 
 import tomli_w
+import shutil
+import copy
 from pathlib import Path
 from platformdirs import user_config_dir, user_data_dir
 from typing import Any
@@ -22,29 +24,35 @@ class ConfigManager:
                 
         # Set up the user config file and the data folder.
         self.data_dir: Path = Path(user_data_dir(app_name)) # place to store default config.
-        self.config_dir: Path = Path(user_data_dir(app_name)) # place to store real config.
+        self.config_dir: Path = Path(user_config_dir(app_name)) # place to store real config.
 
-        if not self.data_dir.is_dir():
-            # the data dir does not exist make it
-            pass
-
-        if not self.config_dir.is_dir():
-            # the config dir does not exist make it.
-            pass
-
-        # Place the default config into the data dir.
+        # Make sure the config and data dir exist.
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        self.config_dir.mkdir(parents=True, exist_ok=True)
         
-        if not self.config_dir.joinpath(config_file).is_file():
-            # if the config file is not in the config dir move it here.
+        # Make sure the default config exists.
+        if not self.default_config.is_file():
+            raise FileNotFoundError(f"Default config not found: {self.default_config}")
+
+        # copy default config into the apps data dir.
+        default_copy_path = self.data_dir / self.default_config.name
+        if not default_copy_path.is_file():
+            shutil.copy2(self.default_config, default_copy_path)
             pass
-        
-        if not self.validateConfig(self._construct_config_path()):
+
+        # ensure the main config exists.
+        config_path = self._construct_config_path()
+        if not config_path.is_file():
+            shutil.copy2(self.default_config, config_path)
+
+        # Validate the config file.
+        if not self.validateConfigFile(self._construct_config_path()):
             sys.exit(INVALID_FILE)
             
-        self.config = self.load(self._construct_config_path())
-        self.bak_config = self.config # holds a backup when changes are made. if changes are not valid use this to revert.
+        self.config = self.load(config_path)
+        self.bak_config = copy.deepcopy(self.config) 
 
-    
+        
     def load(self, config_path: Path) -> dict[str, Any]:
         '''Load the entire config from config_file and stores it in config.
         also creates a list of the active module names.
@@ -53,7 +61,7 @@ class ConfigManager:
                 dict[str, Any], representing the config file.
         '''
         cp: Path = config_path
-        if not self.validateConfig(cp):
+        if not self.validateConfigFile(cp):
             sys.exit(INVALID_FILE) # Validate the config
 
         try: # Attempt to open the config and load it.
@@ -76,36 +84,41 @@ class ConfigManager:
             sys.exit(FILE_PARSE_ERROR)
 
         # TODO: FIGURE OUT HOW TO AVOID MAGIC STRINGS!!!!!!!
-        for m in self.config.get("modules"):
-            if m.get("enabled") == True:
-                self.enabled_modules.append(m)
-                
+        modules = self.config.get("modules", {})
+        for name, module_cfg in modules.items():
+            if module_cfg.get("enabled") is True:
+                self.enabled_modules.append(name)
+               
         return self.config
 
     
     def save(self, config_path: Path) -> bool:
-        '''Saves the entire config backinto the config_file.
-
+        """Saves the entire config back into the config_file.
+        
         Return:
-                True, if the config was successfully saved.
-        '''
-        # load the config into a temp file or string.
-        test_str: str = tomli_w.dumps(self.config)
-        if not self.validateConfigStr(test_str):
-            print(f"[ConfigManager]: Modified config is invalid changes will not be applied.")
-            self.config = self.bak_config # Restore the valid config.
-            return False
-
-        # if its valid save it.
+        True if the config was successfully saved.
+        """
         try:
-            with open(str(config_path), "rb") as f:
-                tomli_w.dump(self.config, f)
-                return True
-        except FileNotFoundError as e:
-            print(f"[ConfigManager]: No config file to save to. {e}")
+            test_str: str = tomli_w.dumps(self.config)
+        except TypeError as e:
+            print(f"[ConfigManager]: Config is not TOML serializable: {e}")
+            self.config = self.bak_config
             return False
         
+        if not self.validateConfigStr(test_str):
+            print("[ConfigManager]: Modified config is invalid changes will not be applied.")
+            self.config = self.bak_config
+            return False
+        
+        try:
+            with open(config_path, "wb") as f:
+                tomli_w.dump(self.config, f)
+                return True
+        except OSError as e:
+            print(f"[ConfigManager]: Failed to save config: {e}")
+            return False
 
+        
     def modify(self, table: str, key: str, value: Any) -> bool:
         '''Attempts to add the key value pair to the given table
         If the key or table does not exist then the value will not be added.
@@ -169,18 +182,30 @@ class ConfigManager:
             return True
         except tomllib.TOMLDecodeError as e:
             return False
-
-
+        pass
+        
     def createNewConfig(self, config_path: Path) -> bool:
-        '''Creates a new config file in the users config dir.
-
-        Return:
-                   True, if the config file is written correctly.
-        '''
+        """Copies the default config from the data dir into the config dir.
+            
+            Return:
+            True if the config file was successfully created.
+            """
+        try:
+            default_copy_path = self.data_dir / self.default_config.name
+            
+            # Make sure the default exists in the data dir
+            if not default_copy_path.is_file():
+                return False
+            
+            # Ensure config directory exists
+            config_path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(default_copy_path, config_path)
+            return True
         
-        return False
+        except OSError:
+            return False
         
-
+        
     def _construct_config_path(self) -> Path:
         '''Constructs the full path to the config file.'''
         return Path(self.config_dir, self.config_file)
