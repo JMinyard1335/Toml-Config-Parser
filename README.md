@@ -86,16 +86,16 @@ And the above file when loaded into the config manager will be stored in a dict 
 This module needs to be able to load in the config file into a local variable that can be read and modified. When the config that was loaded is modified it needs to be written back to the config file. The new config needs to be validated and if there are syntax error it must not replace the old one. There should be a way to add new values to modules and regular tables, There should be a way to modify values of a given module or table. The difference between modify and Add is that if the key does not already exist modify will not add it where add will add the key to the config if it does not already exist. 
 
 ```python
-def __init__(self, config_file: str, default_config: Path, app_name: str)
-def load(self, config_path: Path) -> dict[str, Any]
-def save(self, config_path: Path) -> bool
-def add(self, table: str, key: str, value: Any) -> dict[str, Any]
-def addModule(self, table: str, key: str, value: Any) -> dict[str, Any]
-def modify(self, table: str, key: str, value: Any) -> bool
-def modifyModule(self, table: str, key: str, value: Any) -> bool
-def validateConfig(self) -> bool
-def validateConfigFile(self, config_path: Path) -> bool
-def validateConfigStr(self, config_str: str) -> bool
-def createNewConfig(self, config_path: Path) -> bool
+def __init__(self, config_file: str, default_config: Path, app_name: str);
+def load(self, config_path: Path) -> dict[str, Any];
+def save(self, config_path: Path) -> bool;
+def add(self, table: str, key: str, value: Any) -> dict[str, Any];
+def addModule(self, table: str, key: str, value: Any) -> dict[str, Any];
+def modify(self, table: str, key: str, value: Any) -> bool;
+def modifyModule(self, table: str, key: str, value: Any) -> bool;
+def validateConfig(self) -> bool;
+def validateConfigFile(self, config_path: Path) -> bool;
+def validateConfigStr(self, config_str: str) -> bool;
+def createNewConfig(self, config_path: Path) -> bool;
 
 ```
