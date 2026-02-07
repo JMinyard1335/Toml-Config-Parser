@@ -1,11 +1,15 @@
 # Toml Config Parser
-A Toml config manager written for my module based terminal dashboard TermDash. As such if you are looking for a generic config manager look elsewhere or better yet just write one to suit your needs. If your needs happen to be the same as mine neat I hope this piece of code helps you out. This module will use the following packages.
+A Toml config manager written for my module based terminal dashboard TermDash. As such if you are looking for a generic config manager look elsewhere or better yet just write one to suit your needs. If your needs happen to be the same as mine neat I hope this piece of code helps you out. This module uses the following imports/packages:
 
 - tomllib: read toml.
 - tomli_w: write toml.
 - platformdir: for the users config dir across systems.
 - pathlib: general path manipulation.
 - sys: exit codes
+- pytest
+- copy
+- shutil
+- typing
 
 
 ## The Goal
@@ -81,12 +85,17 @@ And the above file when loaded into the config manager will be stored in a dict 
 ## API
 This module needs to be able to load in the config file into a local variable that can be read and modified. When the config that was loaded is modified it needs to be written back to the config file. The new config needs to be validated and if there are syntax error it must not replace the old one. There should be a way to add new values to modules and regular tables, There should be a way to modify values of a given module or table. The difference between modify and Add is that if the key does not already exist modify will not add it where add will add the key to the config if it does not already exist. 
 
-- Load: Loads the whole config.
-- Save: Saves the whole config.
-- Add: Adds a value under the given table
-- AddToModule: Adds a value to the given table (table must be a module)
-- Modify: Modify a Value of a given table.
-- ModifyModule: Modify a value of the given modules table.
-- Get: Gets the value associated with a given key.
-- GetModule: Gets the value associated with the given key from the given module.
-- ValidateConfig: Checks if the config file exists and is valid toml.
+```python
+def __init__(self, config_file: str, default_config: Path, app_name: str)
+def load(self, config_path: Path) -> dict[str, Any]
+def save(self, config_path: Path) -> bool
+def add(self, table: str, key: str, value: Any) -> dict[str, Any]
+def addModule(self, table: str, key: str, value: Any) -> dict[str, Any]
+def modify(self, table: str, key: str, value: Any) -> bool
+def modifyModule(self, table: str, key: str, value: Any) -> bool
+def validateConfig(self) -> bool
+def validateConfigFile(self, config_path: Path) -> bool
+def validateConfigStr(self, config_str: str) -> bool
+def createNewConfig(self, config_path: Path) -> bool
+
+```
