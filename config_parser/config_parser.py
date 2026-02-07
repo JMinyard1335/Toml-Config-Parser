@@ -117,28 +117,69 @@ class ConfigManager:
         except OSError as e:
             print(f"[ConfigManager]: Failed to save config: {e}")
             return False
-
+        pass
         
     def modify(self, table: str, key: str, value: Any) -> bool:
-        '''Attempts to add the key value pair to the given table
-        If the key or table does not exist then the value will not be added.
-
-        Return:
-                True, if the value was modified.
-        '''
-        return False
-
+        """Modify an existing key in an existing top-level table.
+            Does NOT create missing tables/keys.
+            """
+        if table not in self.config:
+            return False
+        
+        if not isinstance(self.config[table], dict):
+            return False
+        
+        if key not in self.config[table]:
+            return False
+        
+        # backup before change
+        self.bak_config = copy.deepcopy(self.config)
+        
+        # apply change
+        self.config[table][key] = value
+        
+        # validate rollback if bad
+        if not self.validateConfig():
+            self.config = self.bak_config
+            return False
+        
+        return True
+    
+    
 
     def modifyModule(self, table: str, key: str, value: Any) -> bool:
-        '''Attempts to modify the given key value for the given module table.
-        If the key or table does not exist then the value will not be added.
-
-        Return:
-                True, if the value was modified.
-        '''
-        return False
-
-
+        """Modify an existing key in an existing module table.
+            Does NOT create missing module tables/keys.
+            """
+        if "modules" not in self.config:
+            return False
+        
+        if not isinstance(self.config["modules"], dict):
+            return False
+        
+        if table not in self.config["modules"]:
+            return False
+        
+        if not isinstance(self.config["modules"][table], dict):
+            return False
+        
+        if key not in self.config["modules"][table]:
+            return False
+        
+        # backup before change
+        self.bak_config = copy.deepcopy(self.config)
+        
+        # apply change
+        self.config["modules"][table][key] = value
+        
+        # validate rollback if bad
+        if not self.validateConfig():
+            self.config = self.bak_config
+            return False
+        
+        return True
+        
+        
     def add(self, table: str, key: str, value: Any) -> dict[str, Any]:
         '''Adds the given key value pair to the table if it does not exist,
         modifies the values if it does already exist.
@@ -146,7 +187,26 @@ class ConfigManager:
         Return:
                 dict[str, Any]: the modified config dict.
         '''
-        return {}
+        # make sure the config is backed up.
+        self.bak_config = copy.deepcopy(self.config)
+
+        # Add the new keys value to the config.
+        if table not in self.config:
+            self.config[table] = {}
+            pass
+
+        # make sure the table is made correctly or roll back
+        if not isinstance(self.config[table], dict):
+            self.config = self.bak_config
+            return self.config
+
+        # Set the new table value.
+        self.config[table][key] = value
+
+        # If new config is not valid roll back
+        if not self.validateConfig():
+            self.config = self.bak_config
+        return self.config
 
 
     def addModule(self, table: str, key: str, value: Any) -> dict[str, Any]:
@@ -156,9 +216,46 @@ class ConfigManager:
         Return:
                 dict[str, Any]: the modified config dict.
         '''
-        return {}
+        # Make sure config is backed up
+        self.bak_config = copy.deepcopy(self.config)
+        
+        # Make sure the module exists.
+        if "modules" not in self.config:
+            self.config["modules"] = {}
+            pass
+        if not isinstance(self.config["modules"], dict):
+            self.config = self.bak_config
+            return self.config
+
+        # Make sure the module table exist
+        if table not in self.config["modules"]:
+            self.config["modules"][table] = {}
+            pass
+        if not isinstance(self.config["modules"][table], dict):
+            self.config = self.bak_config
+            return self.config
+
+        # add the key value
+        self.config["modules"][table][key] = value
+
+        # validate the config
+        if not self.validateConfig():
+            self.config = self.bak_config
+        
+        return self.config
 
 
+    def validateConfig(self) -> bool:
+        '''Looks at the config dict and checks if it is valid.'''
+        try:
+            ts: str = tomli_w.dumps(self.config)
+            tomllib.loads(ts)
+            return True
+        except (tomllib.TOMLDecodeError, TypeError) as e:
+            return False
+        
+
+    
     def validateConfigFile(self, config_path: Path) -> bool:
         '''Checks to see if the config file exists and if it is a valid toml file.
 
@@ -183,7 +280,8 @@ class ConfigManager:
         except tomllib.TOMLDecodeError as e:
             return False
         pass
-        
+
+    
     def createNewConfig(self, config_path: Path) -> bool:
         """Copies the default config from the data dir into the config dir.
             
