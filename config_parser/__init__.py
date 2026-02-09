@@ -1,4 +1,4 @@
-from .config_parser import (
+from .config_manager import (
         ConfigManager,
         INVALID_FILE,
         FILE_NOT_FOUND,
