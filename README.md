@@ -10,7 +10,7 @@ A Toml config manager written for my module based terminal dashboard TermDash. A
 - copy
 - shutil
 - typing
-
+- pytest
 
 ## The Goal
 The goal of this piece of software is to load in an apps config file, allow it to be modified and saved back to the config file while making sure there are no parse errors to the updated config file. The API needs to have a clean way to load, add, and modify the config dict that represents the Toml config.
@@ -83,19 +83,29 @@ And the above file when loaded into the config manager will be stored in a dict 
 ```
 
 ## API
-This module needs to be able to load in the config file into a local variable that can be read and modified. When the config that was loaded is modified it needs to be written back to the config file. The new config needs to be validated and if there are syntax error it must not replace the old one. There should be a way to add new values to modules and regular tables, There should be a way to modify values of a given module or table. The difference between modify and Add is that if the key does not already exist modify will not add it where add will add the key to the config if it does not already exist. 
+This module needs to be able to load in the config file into a local variable that can be read and modified. When the config that was loaded is modified it needs to be written back to the config file. The new config needs to be validated and if there are syntax error it must not replace the old one. There also need to be ways to fetch, validate, and modify values in the config and ensure it stays a valid config.
 
 ```python
 def __init__(self, config_file: str, default_config: Path, app_name: str);
-def load(self, config_path: Path) -> dict[str, Any];
-def save(self, config_path: Path) -> bool;
-def add(self, table: str, key: str, value: Any) -> dict[str, Any];
-def addModule(self, table: str, key: str, value: Any) -> dict[str, Any];
-def modify(self, table: str, key: str, value: Any) -> bool;
-def modifyModule(self, table: str, key: str, value: Any) -> bool;
-def validateConfig(self) -> bool;
-def validateConfigFile(self, config_path: Path) -> bool;
-def validateConfigStr(self, config_str: str) -> bool;
-def createNewConfig(self, config_path: Path) -> bool;
+
+# File IO
+def load(self) -> dict[str, Any];
+def save(self) -> bool;
+def restore_default(self) -> bool;
+
+# Validation
+def validate(self) -> bool:
+def validate_file(self, path: Path) -> bool:
+
+# Config Modification
+def get(self, path: str, default: Any = None) -> Any:
+def exists(self, path: str) -> bool:
+def set(self, path: str, value: Any) -> bool:
+def update(self, path: str, value: Any) -> bool:
+def delete(self, path: str) -> bool:
+
+# Helpers
+def list_modules(self) -> list[str]:
+def enabled_modules(self) -> list[str]:
 
 ```
